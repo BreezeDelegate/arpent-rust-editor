@@ -4,7 +4,7 @@ Un éditeur de cartes pour Rust. Gratuit, open source, en français et en anglai
 
 Tu peux tout faire à la souris. Tu peux aussi brancher Claude ou ChatGPT et leur demander un camp au bord de la route.
 
-![Une île dans Arpent](image.jpg)
+![Une île dans Arpent](image.fr.jpg)
 
 ## L'installer
 
