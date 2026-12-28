@@ -1,29 +1,29 @@
 <img src="banniere.webp" alt="Arpent Rust Editor" width="100%">
 
-Un éditeur de cartes pour Rust. Gratuit, open source, en français et en anglais.
+A map editor for Rust. Free, open source, in English and French.
 
-Tu peux tout faire à la souris. Tu peux aussi brancher Claude ou ChatGPT et leur demander un camp au bord de la route.
+You can do everything with the mouse. You can also plug in Claude or ChatGPT and ask for a camp by the road.
 
-![Une île dans Arpent](image.jpg)
+![An island in Arpent](image.jpg)
 
-## L'installer
+## Install it
 
-1. Télécharge l'installateur dans [Releases](https://github.com/BreezeDelegate/arpent-rust-editor/releases/latest).
-2. Lance-le. Windows affiche un avertissement, parce que le programme n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
-3. La première ouverture prend quelques minutes, il lit les objets de ton jeu.
+1. Get the installer from [Releases](https://github.com/BreezeDelegate/arpent-rust-editor/releases/latest).
+2. Run it. Windows shows a warning because the program isn't signed: "More info", then "Run anyway".
+3. The first launch takes a few minutes while it reads your game's objects.
 
-Il te faut Windows 10 ou 11, Rust installé avec Steam, et une dizaine de Go libres.
+You need Windows 10 or 11, Rust installed through Steam, and about 10 GB free.
 
-## Brancher ton IA
+## Connect your AI
 
-Clique sur **IA** en haut à droite. C'est expliqué là, pour l'application Claude et pour ChatGPT. Pas besoin de terminal.
+Click **AI** at the top right. The steps are there, for the Claude app and for ChatGPT. No terminal needed.
 
-## Un souci ?
+## Something broke?
 
-[Écris-le ici](https://github.com/BreezeDelegate/arpent-rust-editor/issues), avec ce qui s'affiche à l'écran.
+[Tell me here](https://github.com/BreezeDelegate/arpent-rust-editor/issues), with what you see on screen.
 
-C'est encore jeune. Garde une copie de tes cartes.
+It's still young. Keep a copy of your maps.
 
 ---
 
-[Read in English](README.en.md). Licence MIT. Outil non officiel, sans lien avec Facepunch.
+[Lire en français](README.fr.md). MIT license. Unofficial tool, not affiliated with Facepunch.
