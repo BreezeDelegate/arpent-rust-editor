@@ -1,4 +1,4 @@
-# Arpent Rust Editor
+<img src="banniere.webp" alt="Arpent Rust Editor" width="100%">
 
 A map editor for Rust. Free, open source, in English and French.
 

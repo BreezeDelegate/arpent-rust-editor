@@ -1,4 +1,4 @@
-# Arpent Rust Editor
+<img src="banniere.webp" alt="Arpent Rust Editor" width="100%">
 
 Un éditeur de cartes pour Rust. Gratuit, open source, en français et en anglais.
 
