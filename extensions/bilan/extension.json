@@ -1,0 +1,8 @@
+{
+  "nom": "Bilan",
+  "version": "1.0.0",
+  "auteur": "Arpent",
+  "description": "Dit de quoi la carte est faite. Ne change rien.",
+  "api": 1,
+  "permissions": []
+}

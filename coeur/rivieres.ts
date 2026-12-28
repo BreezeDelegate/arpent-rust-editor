@@ -1,0 +1,33 @@
+// Les tracés du jeu (rivières, routes, rails, lignes électriques), lus dans la carte. Rust fabrique l'eau d'une rivière à partir de son tracé, au chargement :
+// le courant suit le SENS du tracé, jamais la pente ; la largeur grandit avec la longueur ; l'eau n'est douce que là où le sol porte la règle « rivière » ; et sur une carte faite à la main le jeu ne creuse rien.
+import type { Carte, V3 } from './carte.ts'; import { enMetres, R, versCase, versMonde, type Grille } from './sol.ts'; import { hauteurEn } from './regles.ts'; import type { Voie } from './voies.ts';
+export interface Chemin { nom: string; largeur: number; variation: number; eau: number; points: V3[] }
+export function chemins(c: Carte): Chemin[] { return [...c.voies.values()]; }
+export const estRiviere = (c: Chemin) => /river/i.test(c.nom) && c.points.length > 1;
+const mix = (a: number, b: number, t: number) => a + (b - a) * Math.max(0, Math.min(1, t));
+/** Le plus petit rayon que le jeu donne à l'eau à cette distance de la source. */
+export const rayonJeu = (c: Chemin, d: number, long: number) => c.largeur / 2 * mix(1, 8, d / 1000) * mix(3, 1, Math.sqrt(Math.max(0, long - d) / 100)) * Math.min(1, c.variation || 1);
+/** Des points tous les 4 m : place, eau, direction, rayon. */
+export function suit(c: Chemin) { const P: { p: V3; eau: number; d: number; dx: number; dz: number; r: number }[] = []; let long = 0; const S = c.points.map((p, i) => i ? long += Math.hypot(p[0] - c.points[i - 1][0], p[2] - c.points[i - 1][2]) : 0); for (let i = 1; i < c.points.length; i++) { const a = c.points[i - 1], b = c.points[i], l = S[i] - S[i - 1]; if (l < 1e-3) continue; const m = Math.max(1, Math.round(l / 4)); for (let q = 0; q < m; q++) { const t = q / m, d = S[i - 1] + l * t, p: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; P.push({ p, eau: p[1] + c.eau, d, dx: (b[0] - a[0]) / l, dz: (b[2] - a[2]) / l, r: rayonJeu(c, d, long) }); } } return { points: P, long }; }
+const DOUCE = R.riviere | R.bordriviere | R.lac | R.bordlac, SALEE = R.mer | R.large;
+export interface Souci { quoi: 'remonte' | 'envers' | 'salee' | 'sec' | 'flotte'; riviere: string; point: V3; oeil: V3; metres: number; long: number; rang: number }
+export function soucis(c: Carte, H: Int16Array, gt: Grille, T: Int32Array | null, g: Grille | null): Souci[] {
+  const L: Souci[] = [], bord = gt.taille / 2 - 4; for (const [no, r] of chemins(c).filter(estRiviere).entries()) {
+    const { points: P, long } = suit(r); if (!P.length) continue; const h = (x: number, z: number) => hauteurEn(H, gt, x, z), dedans = (x: number, z: number) => Math.abs(x) < bord && Math.abs(z) < bord, met = (quoi: Souci['quoi'], i: number, metres: number, l: number) => { const q = P[i], y = Math.max(q.eau, h(q.p[0], q.p[2])); L.push({ quoi, riviere: r.nom, metres, long: l, rang: no * 100000 + i * 8 + ['remonte', 'envers', 'salee', 'sec', 'flotte'].indexOf(quoi), point: [q.p[0], y, q.p[2]], oeil: [q.p[0] - q.dx * 14 - q.dz * 8, y + 12, q.p[2] - q.dz * 14 + q.dx * 8] }); };
+    if (P.at(-1)!.eau > P[0].eau + 2) met('envers', P.length >> 1, P.at(-1)!.eau - P[0].eau, long);
+    else { let bas = 0; for (let i = 1; i <= P.length; i++) { if (i < P.length && P[i].eau >= P[i - 1].eau - .001) continue; const m = P[i - 1].eau - P[bas].eau; if (m > .5 && P[i - 1].eau > 0) met('remonte', bas, m, P[i - 1].d - P[bas].d); bas = i; } }
+    const suite = (quoi: Souci['quoi'], f: (q: typeof P[0]) => number, mini: number) => { let a = -1, m = 0, pire = 0, trou = 0; for (let i = 0; i <= P.length; i++) { const v = i < P.length && P[i].eau > .3 && dedans(P[i].p[0], P[i].p[2]) ? f(P[i]) : 0; if (v > 0) { if (a < 0) { a = i; m = 0; } trou = 0; if (v >= m) { m = v; pire = i; } } else if (a >= 0 && (++trou > 2 || i === P.length)) { const l = P[Math.max(a, i - trou)].d - P[a].d; if (l >= mini) met(quoi, pire, m, l); a = -1; } } };
+    suite('sec', q => q.d < 30 || q.d > long - 30 ? 0 : Math.max(0, h(q.p[0], q.p[2]) - q.eau - .1), 25);
+    suite('flotte', q => { const b = [-1, 1].map(s => { const x = q.p[0] + q.dz * q.r * s, z = q.p[2] - q.dx * q.r * s; return dedans(x, z) ? q.eau - h(x, z) : 0; }); return Math.max(0, Math.max(...b) - 1.5); }, 12);
+    if (T && g) suite('salee', q => { if (h(q.p[0], q.p[2]) > q.eau) return 0; const k = Math.max(0, Math.min(g.n - 1, Math.round(versCase(g, q.p[2])))) * g.n + Math.max(0, Math.min(g.n - 1, Math.round(versCase(g, q.p[0])))); return T[k] & DOUCE ? 0 : 1; }, 12);
+  } return L;
+}
+/** Remet les règles « rivière » dans le lit et « bord de rivière » 6 cases autour, comme le jeu. À l'embouchure la mer garde sa règle et reçoit aussi celle de la rivière, comme dans les cartes du jeu. Rend les cases changées. */
+export function remetsRegles(c: Carte, H: Int16Array, gt: Grille, T: Int32Array, g: Grille, noms?: string[]) {
+  const lit = new Set<number>(), n = g.n, A = T.slice(), pas = g.taille / n; for (const r of chemins(c).filter(r => estRiviere(r) && (!noms || noms.includes(r.nom)))) for (const q of suit(r).points) { if (q.eau < .3) continue; const m = Math.ceil(q.r / pas) + 1, ci = Math.round(versCase(g, q.p[0])), cj = Math.round(versCase(g, q.p[2])); for (let j = Math.max(0, cj - m); j <= Math.min(n - 1, cj + m); j++) for (let i = Math.max(0, ci - m); i <= Math.min(n - 1, ci + m); i++) { const x = versMonde(g, i), z = versMonde(g, j); if (Math.hypot(x - q.p[0], z - q.p[2]) > q.r || hauteurEn(H, gt, x, z) >= q.eau) continue; lit.add(j * n + i); } if (ci >= 0 && cj >= 0 && ci < n && cj < n && hauteurEn(H, gt, q.p[0], q.p[2]) <= q.eau) lit.add(cj * n + ci); }
+  for (const k of lit) T[k] = T[k] & SALEE ? T[k] | R.riviere : T[k] & ~(R.champ | R.foret | R.bordforet | R.falaise | R.bordfalaise | R.fouillis | R.bordriviere) | R.riviere;
+  for (const k of lit) { const x = k % n, y = k / n | 0; for (let j = Math.max(0, y - 6); j <= Math.min(n - 1, y + 6); j++) for (let i = Math.max(0, x - 6); i <= Math.min(n - 1, x + 6); i++) { const q = j * n + i; if (!(T[q] & (DOUCE | SALEE))) T[q] |= R.bordriviere; } }
+  let change = 0; for (let k = 0; k < T.length; k++) if (T[k] !== A[k]) change++; return change;
+}
+/** Un tracé tel que la fenêtre le dessine : pour une rivière, la demi-largeur de l'eau en chaque point, comme Rust la fabriquera. */
+export const pourFenetre = (v: Voie) => { let L = 0; const S = v.points.map((p, i) => i ? L += Math.hypot(p[0] - v.points[i - 1][0], p[2] - v.points[i - 1][2]) : 0); return { no: v.no, nom: v.nom, largeur: v.largeur, rang: v.rang, eau: v.eau, points: v.points, rayons: /^river/i.test(v.nom) ? S.map(s => +rayonJeu(v, s, L).toFixed(2)) : undefined }; };

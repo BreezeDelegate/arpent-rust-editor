@@ -1,0 +1,6 @@
+"""Assemble les icônes de l'interface (Lucide, licence ISC) en un seul fichier. Usage : icones.py DOSSIER_LUCIDE"""
+import re, sys
+N = 'mouse-pointer-2 square-dashed wand-sparkles move move-3d move-vertical rotate-cw rotate-ccw rotate-3d scaling scale-3d maximize-2 magnet arrow-down-to-line shovel panel-right anchor waves link stamp brush pipette ruler arrow-up-down hand orbit eye eye-off lock lock-open folder folder-open folder-plus search x chevron-down chevron-right undo-2 redo-2 save moon sun shield-check triangle-alert history layers box package library sliders-horizontal trash-2 copy plus minus info keyboard circle-help focus map file-down check crosshair list ellipsis bot user star house mountain ship flame cog route trees armchair barrel lightbulb car fence wrench sparkles users backpack building-2 shapes grid-3x3 import refresh-cw circle-alert camera'.split()
+d = sys.argv[1]; L = []
+for n in N: s = open(f'{d}/icons/{n}.svg', encoding='utf8').read(); L.append(f'<symbol id="{n}" viewBox="0 0 24 24">'+re.sub(r'\s+', ' ', re.search(r'<svg[^>]*>(.*)</svg>', s, re.S)[1]).strip()+'</symbol>')
+open(sys.argv[2], 'w', encoding='utf8', newline='\n').write('<svg xmlns="http://www.w3.org/2000/svg"><!-- Icônes Lucide 1.96.0, licence ISC, voir LICENCE-ICONES.txt -->\n'+'\n'.join(L)+'\n</svg>\n'); print(len(L))

@@ -1,0 +1,14 @@
+cache/
+node_modules/
+.venv/
+__pycache__/
+*.map
+*.log
+profils/
+projets/
+cartes/
+prefabs/
+extensions/actives.json*
+extensions/*/donnees/
+installe/sortie/
+videos/

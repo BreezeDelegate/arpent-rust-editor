@@ -1,0 +1,15 @@
+// Tous les textes français du programme, avec {0}, {1}… à la place des valeurs. Sert à la traduction : node --expose-internals outils/textes.cjs [--manque]
+const fs = require('fs'), path = require('path'), { stripTypeScriptTypes } = require('module'), acorn = require('internal/deps/acorn/acorn/dist/acorn');
+process.removeAllListeners('warning'); process.on('warning', () => {}); const R = path.join(__dirname, '..');
+const francais = t => /[a-zà-ÿœ’]{2,}/i.test(t) && (/[ à-ÿœ’]/.test(t.trim()) && /[a-zà-ÿœ]{2,}/i.test(t.replace(/\{\d+\}/g, '')) || /^[A-ZÀ-Ý][a-zà-ÿœ]+$/.test(t));
+/** « 'a' + b + `c${d}` » est un seul texte à trous. */
+function plie(x) { if (x.type === 'BinaryExpression' && x.operator === '+') return [...plie(x.left), ...plie(x.right)]; if (x.type === 'Literal' && typeof x.value === 'string') return [x.value]; if (x.type === 'TemplateLiteral') return x.quasis.flatMap((q, i) => [...(i ? [x.expressions[i - 1]] : []), q.value.cooked]).filter(q => q !== ''); return [x]; }
+function lit() {
+  const T = new Map(), met = (t, f) => { if (!francais(t)) return; if (!T.has(t)) T.set(t, new Set()); T.get(t).add(f); };
+  for (const d of ['vue', 'coeur']) for (const n of fs.readdirSync(path.join(R, d))) if (n.endsWith('.ts') && !['langue.ts', 'traduit.ts'].includes(n)) { const f = `${d}/${n}`, A = acorn.parse(stripTypeScriptTypes(fs.readFileSync(path.join(R, f), 'utf8')), { ecmaVersion: 'latest', sourceType: 'module' });
+    const va = (x, p) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { for (const y of x) va(y, p); return; } if (typeof x.type !== 'string') return; if (/^(Import|ExportAll)/.test(x.type)) return; if (x.type === 'BinaryExpression' && x.operator === '+') { const P = plie(x); if (P.some(q => typeof q === 'string')) { let i = 0; met(P.map(q => typeof q === 'string' ? q : `{${i++}}`).join(''), f); for (const q of P) if (typeof q !== 'string') va(q, p); return; } }
+      if (x.type === 'Literal' && typeof x.value === 'string') met(x.value, f); else if (x.type === 'TemplateLiteral') met(x.quasis.map((q, i) => (i ? `{${i - 1}}` : '') + q.value.cooked).join(''), f); for (const k in x) if (k !== 'type' && k !== 'start' && k !== 'end') va(x[k], x); }; va(A); }
+  const h = fs.readFileSync(path.join(R, 'vue/index.html'), 'utf8').replace(/<script[^]*?<\/script>/g, ''); for (const m of h.matchAll(/>([^<>]+)</g)) met(m[1].trim(), 'vue/index.html'); for (const m of h.matchAll(/(?:aria-label|placeholder|title|alt)="([^"]+)"/g)) met(m[1], 'vue/index.html'); return T;
+}
+module.exports = { lit, francais };
+if (require.main === module) { const T = lit(), par = {}; for (const [t, S] of T) for (const f of S) { const p = par[f] ??= [0, 0]; p[0]++; p[1] += t.length; } console.log(T.size, 'textes', [...T.keys()].join('').length, 'lettres'); console.log(Object.entries(par).sort((a, b) => b[1][1] - a[1][1]).map(([f, [n, c]]) => `${f} ${n}/${c}`).join(' ; ')); if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify([...T].map(([t, S]) => [t, [...S]]), null, 0)); }

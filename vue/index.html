@@ -1,0 +1,25 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Arpent Rust Editor</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 20l6-12 4 7 3-4 5 9z' fill='%23d9803a'/%3E%3C/svg%3E"><link rel="stylesheet" href="/style.css">
+<body>
+<nav id="menus" role="menubar" aria-label="Menus"></nav>
+<div id="options" role="toolbar" aria-label="Réglages de l’outil"></div>
+<div id="onglet"><div id="onglet-carte" class="on" role="button" tabindex="0"><b id="nom" data-brut>Carte</b><span class="etoile" id="etoile" hidden>●</span><span id="etat" role="status"></span></div><div id="onglets"></div></div>
+<div id="outils" role="toolbar" aria-label="Outils" aria-orientation="vertical"></div>
+<div id="outils-e" role="toolbar" aria-label="Outils de l’écran" aria-orientation="vertical"></div>
+<main id="zone"><canvas id="vue"></canvas><canvas id="dessus"></canvas><div id="heure" hidden><label>Heure<input type="range" min="0" max="24" step="0.25" value="11" aria-label="Heure du jour"></label><output>11 h 00</output><button aria-label="Fermer">×</button></div><canvas id="toile" aria-label="Écran du jeu"></canvas>
+  <div id="cadre" hidden></div><img id="fantome" alt="" hidden><div id="mode" hidden></div><div id="bulle" hidden></div>
+  <section id="aide-debut" hidden><h3>Premiers pas</h3><ol><li id="g1">Clique un objet dans la vue</li><li id="g2">Garde le bouton gauche enfoncé et fais-le glisser</li><li id="g3">Glisse un objet de la bibliothèque dans la vue</li><li id="g4">Enregistre la carte avec Ctrl+S</li></ol><p>Pour regarder autour : garde le clic droit enfoncé et bouge la souris.</p><button id="g-fin" class="cadre">Fermer l’aide</button></section>
+  <div id="message" hidden role="status"></div></main>
+<section id="biblio" aria-label="Bibliothèque"><div id="p-bas"></div><header><button class="on" id="b-titre">Bibliothèque</button><input id="cherche" type="search" placeholder="Chercher : tonneau, lanterne, rocher..." aria-label="Chercher un objet à ajouter"><span class="q" id="nombre"></span><span class="vide"></span><button id="b-plie" aria-label="Replier la bibliothèque"></button></header><div class="dedans"><div id="rubriques"></div><div id="trouves"></div></div></section>
+<aside id="droite"><div id="p-droite"></div>
+  <section class="panneau" id="p-ecran"><header><button data-page="prop">Propriétés</button><button data-page="controle">Contrôle <span class="compte" id="nb-ecran" hidden></span></button></header><div class="corps" id="e-prop"></div><div class="corps" id="e-controle" hidden></div></section>
+  <section class="panneau" id="p-arbre"><header><button class="on">Éléments de l’écran</button></header><div class="corps" id="e-arbre" role="tree"></div></section>
+  <section class="panneau" id="p-prop"><header><button data-page="prop">Propriétés</button><button data-page="controle">Contrôle <span class="compte" id="nb-controle" hidden></span></button><button data-page="compare">Avant et après</button><span class="vide"></span><button class="plier" aria-label="Replier"></button></header><div class="corps" data-page="prop" id="prop"></div><div class="corps" data-page="controle" id="controle" hidden></div><div class="corps" data-page="compare" id="compare" hidden></div></section>
+  <div class="poignee" data-pour="p-prop"></div>
+  <section class="panneau" id="p-liste"><header><button class="on">Objets de la carte</button><span class="vide"></span><button class="plier" aria-label="Replier"></button></header><div class="corps"><div class="outils-p"><input type="search" id="cherche-carte" placeholder="Chercher dans la carte" aria-label="Chercher un objet posé sur la carte"><button id="l-filtre" aria-label="Filtrer"></button><button id="l-groupe" aria-label="Grouper"></button><button id="l-voir" aria-label="Tout afficher"></button></div><div id="liste" tabindex="0"><div class="corps-l"></div></div></div></section>
+  <div class="poignee" data-pour="p-histo" data-sens="-1"></div>
+  <section class="panneau" id="p-histo"><header><button class="on">Historique</button><span class="vide"></span><button class="plier" aria-label="Replier"></button></header><div class="corps" id="histo"></div></section>
+</aside>
+<footer id="barre"><span id="gestes"></span><span class="vide"></span><span id="s-choix"></span><span id="s-objets"></span><span class="nb" id="s-pos"></span><span class="nb" id="mesure"></span></footer>
+<div id="bulle-outil" hidden role="tooltip"></div><dialog id="fenetre"><div id="f-corps"></div></dialog>
+<div id="charge"><div><h1>Arpent Rust Editor</h1><b>Ouverture de la carte</b><p id="etape">Démarrage</p><i><u id="barre-charge"></u></i><small>Outil non officiel, sans lien avec Facepunch</small></div></div>
+<script type="module" src="/app.ts"></script></body></html>

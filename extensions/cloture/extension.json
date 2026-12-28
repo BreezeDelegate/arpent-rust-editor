@@ -1,0 +1,8 @@
+{
+  "nom": "Clôture",
+  "version": "1.0.0",
+  "auteur": "Arpent",
+  "description": "Pose une rangée d'objets entre deux endroits, en suivant le relief.",
+  "api": 1,
+  "permissions": []
+}

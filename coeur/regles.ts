@@ -1,0 +1,41 @@
+// Les règles du jeu écrites dans le sol (« topologie ») : elles suivent le relief, sinon une falaise aplanie reste une falaise pour Rust, et une île sortie de l'eau reste de la mer.
+// Seuils lus dans le code du jeu : une falaise commence à 30° ou à 40 % de roche ; la mer se remplit seulement là où le sol est marqué « mer » ; rien ne pousse sur un sol marqué « bâtiment ».
+import type { Carte } from './carte.ts'; import type { Terrain } from './terrain.ts';
+import { ENCLAIR, enMetres, pente, R, versCase, versMonde, type Grille, type Zone } from './sol.ts';
+const NOIR = R.mer | R.large, EAU = NOIR | R.lac | R.riviere, TIERS = R.tier0 | R.tier1 | R.tier2, PROTEGE = R.montagne | R.monument;
+export const enRegles = (d: Uint8Array) => new Int32Array(d.slice().buffer);
+/** Hauteur du relief au milieu d'une case d'une autre couche. */
+export function hauteurEn(H: Int16Array, g: Grille, x: number, z: number) { const c = (v: number) => Math.max(0, Math.min(g.n - 1.001, versCase(g, v))), u = c(x), v = c(z), i = u | 0, j = v | 0, f = u - i, q = v - j, k = j * g.n + i; return (enMetres(H[k]) * (1 - f) + enMetres(H[k + 1]) * f) * (1 - q) + (enMetres(H[k + g.n]) * (1 - f) + enMetres(H[k + g.n + 1]) * f) * q; }
+/** La part de l'île (0, 1 ou 2) la plus proche : le jeu s'en sert pour le butin. */
+function partProche(T: Int32Array, n: number, k: number) { const x = k % n, y = k / n | 0, pas = Math.max(1, n >> 7); let m = Infinity, v = R.tier0; for (let j = 0; j < n; j += pas) for (let i = 0; i < n; i += pas) { const t = T[j * n + i] & TIERS; if (!t || T[j * n + i] & EAU) continue; const d = (i - x) ** 2 + (j - y) ** 2; if (d < m) { m = d; v = t; } } return v; }
+export interface Accord { falaises: number; plats: number; mer: number; terre: number }
+/** Met les règles d'accord avec le relief, dans un rectangle de cases. Avec « avant », seulement là où le relief vient de franchir un seuil : le reste a peut-être été voulu. */
+export function accorde(T: Int32Array, g: Grille, H: Int16Array, gt: Grille, z: Zone, avant?: Int16Array, roche?: (x: number, y: number) => number, dedans?: (x: number, y: number) => boolean): Accord {
+  const n = g.n, A: Accord = { falaises: 0, plats: 0, mer: 0, terre: 0 }, x0 = Math.max(0, z.x), y0 = Math.max(0, z.y), x1 = Math.min(n, z.x + z.l), y1 = Math.min(n, z.y + z.h), bouge: number[] = [], noyables = new Set<number>(), seches = new Set<number>();
+  const neuves = new Set<number>(), chaque = (f: (k: number, x: number, y: number) => void) => { for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) { const x = versMonde(g, i), y = versMonde(g, j); if (!dedans || dedans(x, y)) f(j * n + i, x, y); } };
+  const autour = (k: number, r: number, f: (q: number) => void) => { const x = k % n, y = k / n | 0; for (let j = Math.max(0, y - r); j <= Math.min(n - 1, y + r); j++) for (let i = Math.max(0, x - r); i <= Math.min(n - 1, x + r); i++) f(j * n + i); };
+  chaque((k, x, y) => { const v = T[k], h = hauteurEn(H, gt, x, y), h0 = avant ? hauteurEn(avant, gt, x, y) : h; if (avant && h === h0) return; if (h < 0 && !(v & EAU) && !(v & R.monument) && (!avant || h0 >= 0)) noyables.add(k); else if (v & NOIR && h > (avant ? .2 : .5) && (!avant || h0 <= .2)) seches.add(k); });
+  // la mer entre de proche en proche : un trou sans lien avec elle reste sec
+  { const F: number[] = []; for (const k of noyables) { let m = false; autour(k, 1, q => { if (T[q] & NOIR && !seches.has(q)) m = true; }); if (m) F.push(k); } while (F.length) { const k = F.pop()!; if (!noyables.delete(k)) continue; T[k] = R.mer; A.mer++; autour(k, 1, q => { if (noyables.has(q)) F.push(q); }); } }
+  // la terre sortie de l'eau, île par île
+  while (seches.size) { const t = seches.values().next().value!, part = partProche(T, n, t), F = [t], ile: number[] = []; seches.delete(t); while (F.length) { const k = F.pop()!; ile.push(k); neuves.add(k); autour(k, 1, q => { if (seches.delete(q)) F.push(q); }); } for (const k of ile) T[k] = R.continent | part | T[k] & R.monument; for (const k of ile) { let cote = false; if (hauteurEn(H, gt, versMonde(g, k % n), versMonde(g, k / n | 0)) < 3) autour(k, 5, q => { if (T[q] & NOIR) cote = true; }); T[k] |= cote ? R.plage | R.bordmer : R.champ; A.terre++; } }
+  chaque((k, x, y) => { const v = T[k]; if (v & (PROTEGE | EAU) || hauteurEn(H, gt, x, y) < 0) return; const p = pente(H, gt, x, y) > 30 || (roche?.(x, y) ?? 0) > .4; if (p === !!(v & R.falaise) || avant && !neuves.has(k) && p === pente(avant, gt, x, y) > 30) return; T[k] = p ? v | R.falaise : v & ~R.falaise; bouge.push(k); if (p) A.falaises++; else A.plats++; });
+  { const retire = new Set(bouge), revoir = new Set<number>(); for (const k of bouge) autour(k, 1, q => revoir.add(q)); for (const k of revoir) { const v = T[k]; if (v & (PROTEGE | EAU)) continue; let pres = false; autour(k, 1, q => { if (T[q] & R.falaise) pres = true; }); T[k] = v & R.falaise ? v & ~R.bordfalaise | R.decor : pres ? v | R.bordfalaise | R.decor : v & ~(R.bordfalaise | (v & R.bordfalaise || retire.has(k) ? R.decor : 0)); } }
+  return A;
+}
+/** Le sol percé n'a plus d'herbe : ces cases prennent la règle du bâtiment. Rebouché, il reprend les règles de son bord. */
+export function vide(T: Int32Array, cases: number[]) { for (const k of cases) if (!(T[k] & EAU)) T[k] = T[k] & ~(R.champ | R.foret | R.bordforet | R.fouillis) | R.batiment; }
+export function rends(T: Int32Array, g: Grille, cases: number[], ouvertes: Set<number>) {
+  const reste = new Set(cases.filter(k => T[k] & R.batiment)), n = g.n; while (reste.size) { const L: [number, number][] = []; for (const k of reste) { const x = k % n, y = k / n | 0; let m = 0, v = 0; for (const [a, b, p] of [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1]]) { const i = x + a, j = y + b, q = j * n + i; if (i < 0 || j < 0 || i >= n || j >= n || reste.has(q) || ouvertes.has(q)) continue; if (p > m) { m = p; v = T[q]; } } if (m) L.push([k, v]); } if (!L.length) return; for (const [k, v] of L) { T[k] = v; reste.delete(k); } }
+}
+/** Les cases d'une grille touchées par des cases d'une autre, avec une case de marge : un buisson est plus large que son pied. */
+export function transpose(de: Grille, vers: Grille, cases: Iterable<number>, marge = 0) { const S = new Set<number>(), m = de.taille / de.n / 2 * .98; for (const k of cases) { const x = versMonde(de, k % de.n), y = versMonde(de, k / de.n | 0), c = (v: number) => Math.max(0, Math.min(vers.n - 1, Math.round(versCase(vers, v)))); for (let j = c(y - m) - marge; j <= c(y + m) + marge; j++) for (let i = c(x - m) - marge; i <= c(x + m) + marge; i++) if (i >= 0 && j >= 0 && i < vers.n && j < vers.n) S.add(j * vers.n + i); } return [...S]; }
+/** Les endroits où le relief et les règles se contredisent franchement, regroupés. */
+export function desaccords(c: Carte, sol: Terrain, zone?: { centre: number[]; rayon: number }) {
+  if (!c.couches.has('topology') || !c.couches.has('terrain')) return []; const g = sol.grille('topology'), gt = sol.grille('terrain'), T = enRegles(c.couches.get('topology')!), H = sol.relief(), n = g.n, S = new Set<number>();
+  for (let k = 0; k < T.length; k++) { const v = T[k]; if (!(v & NOIR)) continue; const x = versMonde(g, k % n), y = versMonde(g, k / n | 0); if (zone && Math.hypot(x - zone.centre[0], y - zone.centre[2]) > zone.rayon) continue; if (hauteurEn(H, gt, x, y) > 1.5) S.add(k); }
+  const L: { k: number; cases: number; surface: number; x: number; z: number; h: number }[] = [], p2 = (g.taille / n) ** 2; while (S.size) { const t = S.values().next().value!, F = [t], C: number[] = []; S.delete(t); while (F.length) { const k = F.pop()!; C.push(k); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (S.delete(k + b * n + a)) F.push(k + b * n + a); } if (C.length < 25) continue; let q = C[0], m = -1e9; for (const k of C) { const h = hauteurEn(H, gt, versMonde(g, k % n), versMonde(g, k / n | 0)); if (h > m) { m = h; q = k; } } L.push({ k: Math.min(...C.slice(0, 5000)), cases: C.length, surface: Math.round(C.length * p2), x: versMonde(g, q % n), z: versMonde(g, q / n | 0), h: m }); }
+  return L.sort((a, b) => b.cases - a.cases);
+}
+/** Ce qu'une case veut dire, en clair. */
+export function enClair(v: number) { const L: string[] = []; for (const [b, t] of ENCLAIR) if (v & b) L.push(t); return L; }

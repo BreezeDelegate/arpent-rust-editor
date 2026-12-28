@@ -1,0 +1,8 @@
+{
+  "nom": "Éparpiller",
+  "version": "1.0.0",
+  "auteur": "Arpent",
+  "description": "Sème des copies des objets choisis, sans les poser sur les pentes ni les uns sur les autres.",
+  "api": 1,
+  "permissions": []
+}

@@ -1,0 +1,22 @@
+{
+  "name": "arpent-rust-editor",
+  "version": "0.9.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Arpent Rust Editor : éditeur de cartes pour le jeu Rust. Outil non officiel, sans lien avec Facepunch.",
+  "scripts": {
+    "lancer": "node coeur/serveur.ts",
+    "types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/ws": "8.18.2",
+    "@webgpu/types": "0.1.74",
+    "typescript": "7.1.2"
+  }
+}
